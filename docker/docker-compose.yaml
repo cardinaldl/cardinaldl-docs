@@ -17,6 +17,7 @@ services:
         environment:
             PUID: ${PUID:-1000}
             PGID: ${PGID:-1000}
+            TZ: ${TZ:-Etc/UTC}
             PORT: 4173
             REMOTE_ACCESS_PASSWORD: ${REMOTE_ACCESS_PASSWORD:-}
             DOWNLOAD_ROOTS: /downloads,/downloads2

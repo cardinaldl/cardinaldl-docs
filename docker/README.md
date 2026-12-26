@@ -22,7 +22,7 @@ This folder has everything you need to get going:
    cp .env-example .env
    ```
 
-   Open `.env` and set `REMOTE_ACCESS_PASSWORD` to something strong. This is the password you type to open the web UI. While you are in there, set `PUID` and `PGID` to your own user (run `id` on Linux) so your downloads are not owned by root.
+   Open `.env` and set `REMOTE_ACCESS_PASSWORD` to something strong. This is the password you type to open the web UI. While you are in there, set `PUID` and `PGID` to your own user (run `id` on Linux) so your downloads are not owned by root. If you plan to use scheduled downloads, set `TZ` to your time zone too.
 
 3. Start it:
 
@@ -38,7 +38,7 @@ This folder has everything you need to get going:
 
 ## Logging into services
 
-Most services log in right here in the web UI. Services that use a username and password, or a pasted cookie, or a device code all work on the Docker server.
+Most services log in right here in the web UI. Services that use a username and password, a pasted cookie, a device code, or a login link all work on the Docker server. That includes the music services.
 
 Crunchyroll is the exception. Its login opens an OAuth sign in window, and only the desktop app can open that window. On the Docker server the Crunchyroll login button returns an error instead.
 
@@ -62,7 +62,7 @@ The folders are created on first start if they do not exist.
 
 | Host folder | Container path | What lives there |
 | :-- | :-- | :-- |
-| `./cdl/config` | `/config` | Your `storage.db` (account, service logins, settings). Keep this one. |
+| `./cdl/config` | `/config` | Your `storage.db` (account, service logins, settings) and the `logs` folder. Keep this one. |
 | `./cdl/downloads` | `/downloads` | Finished downloads (the first download root) |
 | `./cdl/downloads2` | `/downloads2` | A second download root you can choose from in the web UI |
 | `./cdl/temp` | `/tmp` | Work in progress files before muxing |
@@ -87,6 +87,12 @@ The tunable ones are listed in `.env-example` with their defaults, so copy that 
 | `DOWNLOAD_PATH` | none | Legacy single download root. Still honored as a fallback when `DOWNLOAD_ROOTS` is not set, so older setups keep working. Prefer `DOWNLOAD_ROOTS`. |
 | `TEMP_PATH` | `/tmp` | Where in progress files go. Written into your settings on start. |
 | `LISTEN_ADDRESS` | `0.0.0.0` | Address the server binds to. The default listens on every interface, which is what you want inside a container. Advanced. |
+
+### Time zone
+
+| Variable | Default | What it does |
+| :-- | :-- | :-- |
+| `TZ` | `Etc/UTC` (set by the compose file) | Time zone used for scheduled downloads and log times, for example `Europe/Berlin`. See [Scheduled downloads](#scheduled-downloads). |
 
 ### Permissions
 
@@ -121,7 +127,8 @@ These control the user the container runs as and the permissions on the files it
 The web UI is protected by a password so that only you can reach it.
 
 - Set `REMOTE_ACCESS_PASSWORD` to choose the password. While this variable is set you cannot change the password from inside the web UI, because the environment controls it.
-- If you leave it empty, CardinalDL creates a random password on first start and saves it. You will not be shown that password, so set your own instead.
+- If you leave it empty, CardinalDL creates a random password on first start and saves it. It is printed in the container logs on every start as `Remote access password: ...`. Run `docker compose logs server` to find it.
+- The password is printed there even when you set your own, and it is saved in the log files and support packages too. Remove it before you share container logs publicly, and only send support packages to our support team.
 - If you ever set the password from inside the web UI rather than the environment, it needs to be at least 8 characters.
 
 ## Download roots
@@ -137,6 +144,22 @@ To add another root:
 3. Recreate the container with `docker compose up -d`. New roots are created and ownership is set to `PUID:PGID` on start.
 
 To use a single root, keep one entry in `DOWNLOAD_ROOTS` and remove the extra volume line.
+
+Music goes to a `Music` folder inside your default download path unless you change it under Settings > Downloads > Music. If you do change it, pick a path inside one of your mounted folders. The web UI does not check this for music, and files written anywhere else are lost when the container is recreated.
+
+## Scheduled downloads
+
+Schedules check a series for new episodes and add them to the queue. They run inside the container, so it has to be running at check time. If the queue is paused, new episodes wait in it until you resume.
+
+Check times use the container's time zone, not your browser's. That is UTC unless you set `TZ` in your `.env`:
+
+```
+TZ=Europe/Berlin
+```
+
+If your compose file is from an older version of this guide, also add `TZ: ${TZ:-Etc/UTC}` to its `environment` block. Then run `docker compose up -d` to apply it. The schedule screen shows which time zone it is using.
+
+See the [FAQ](../faq.md#general-schedules) for how to create a schedule.
 
 ## File ownership and permissions
 
@@ -161,6 +184,12 @@ http://YOUR-SERVER-IP:9117/api?apikey=YOUR-API-KEY
 Find the API key in the container logs on start, or set your own with `ARR_API_KEY`. The two data folders (`/data/torrents` and `/data/completed`) are shared between CardinalDL and your *arr app. Grabs land as files in the torrent folder, CardinalDL downloads them, and the finished files show up in the completed folder ready to import.
 
 If you never use *arr, you can also remove the `9117` port line and the two `/data` mounts from the compose file to keep things tidy.
+
+## Logs
+
+Use `docker compose logs server` for the container output. CardinalDL also writes daily log files to `./cdl/config/logs` on the host.
+
+When you need help, download a support package from Settings > Logs in the web UI and attach it to your ticket. See the [FAQ](../faq.md#troubleshooting) for what is in it.
 
 ## Updating
 

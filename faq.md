@@ -18,9 +18,11 @@ In the bug report/help ticket please include:
 1. What operating system you're using (e.g., Windows 11, macOS 26/Tahoe, Ubuntu 26.04 LTS, Docker).
 2. The version of CardinalDL you are using.
 3. A detailed description of the issue you are experiencing. If you can provide steps to reproduce it, that would be very helpful.
-4. Any relevant error messages or logs (from "Settings > Logs > Download logs").
+4. Any relevant error messages and a support package (from "Settings > Logs > Download support package").
 
-If you don't provide them, we'll ask for the logs anyway. Best to save time and include them upfront. ;)
+The support package is a zip with your logs, a report on your schedules, your app version and system, and your CardinalDL settings. Service logins and other sensitive settings are listed by name only, with their values withheld. It does include things like folder paths and your download history, so only share it with us. If you use Docker or remote access, the logs also contain your web UI password. Change it afterwards if that worries you.
+
+If you don't provide it, we'll ask for it anyway. Best to save time and include it upfront. ;)
 
 ## Cookie exporter extensions
 
@@ -40,6 +42,14 @@ As long as it can export in Netscape format, CardinalDL can import it.
     - [Downloaded media appears longer than the timestamp](#general-media-longer-than-timestamp)
     - [DV hybrid option not available](#general-dv-hybrid-not-available)
     - [How to install mkvtoolnix](#general-install-mkvtoolnix)
+    - [How do I download new episodes automatically?](#general-schedules)
+    - [A schedule isn't downloading anything](#general-schedule-not-downloading)
+    - [CardinalDL keeps running after I close the window](#general-close-to-tray)
+    - [How do I change the app's language?](#general-app-language)
+    - [How do I use a proxy?](#general-proxy)
+- [Music](#faq-music)
+    - [Where do I find the music services?](#music-where)
+    - [Spotify shows a page that doesn't load after I sign in](#music-spotify-sign-in)
 - [Netflix](#faq-netflix)
     - [Can't download 4k content from Netflix](#netflix-4k-not-available)
     - [Can't download anything from Netflix](#netflix-cant-download-anything)
@@ -101,6 +111,67 @@ Now simply run `mkvmerge --version` to verify that mkvtoolnix has been installed
 
 <!-- TODO: add macOS brew installation instructions here as well -->
 
+#### <a id="general-schedules"></a>How do I download new episodes automatically?
+
+Create a schedule. CardinalDL then checks the series for new episodes and adds them to your queue.
+
+1. Go to the "Browse" page and open a series.
+2. Choose your quality, dubs, and subtitles, then select "Schedule".
+3. Pick when to check and which episodes you want, then select "Create schedule".
+
+You can edit, pause, or delete it later on the "Schedules" page. Only series can be scheduled, not movies or music.
+
+For each dub and subtitle you can choose what happens when it isn't out yet:
+
+- **Wait for it:** don't download the episode until this language is out.
+- **Add when out:** download without it, then download again when it comes out.
+- **If already out:** include it if it is there, but never wait or download again for it.
+
+Scheduled downloads can have their own folder and file names, under "Settings > Downloads > Files & folders > Scheduled downloads".
+
+#### <a id="general-schedule-not-downloading"></a>A schedule isn't downloading anything
+
+- CardinalDL has to be running at check time. Keep the desktop app open or in the tray, or run it through Docker.
+- Check that the queue isn't paused. Schedules still add episodes to a paused queue, but they won't start until you resume it.
+- Check that you're still signed in to the service. Checks are skipped while you are signed out.
+- Check the time zone shown on the schedule. On Docker it is UTC unless you [set `TZ`](./docker/README.md#scheduled-downloads).
+- An episode with a language set to "Wait for it" won't download until that language is out.
+
+Use "Check now" on the "Schedules" page to test it without waiting for the next check.
+
+#### <a id="general-close-to-tray"></a>CardinalDL keeps running after I close the window
+
+That's on purpose, so downloads and schedules can continue. To quit completely, right-click the tray icon and choose "Quit CardinalDL".
+
+The installed app also starts in the tray when you sign in to your computer. You can turn off both "Close to tray" and "Run on startup" under "Settings > Application > General".
+
+#### <a id="general-app-language"></a>How do I change the app's language?
+
+Go to "Settings > Application > General" and pick a language in the "Interface" section. By default CardinalDL follows your system language. Anything that isn't translated yet is shown in English.
+
+#### <a id="general-proxy"></a>How do I use a proxy?
+
+Go to "Settings > Application > Network". You can save several proxies there and pick which ones to use by default. To use a different one for a single service, open that service under "Settings > Service defaults".
+
+- **Complete proxy:** used for all requests and downloads. It takes priority over the Auth proxy.
+- **Auth proxy:** used only for login and token refresh, so downloads keep your normal connection speed.
+
+For Disney+, use the Complete proxy.
+
+### <a id="faq-music"></a>Music
+
+#### <a id="music-where"></a>Where do I find the music services?
+
+Switch the app from "Video" to "Music", then go to the "Browse" page. The supported services are Amazon Music, Apple Music, Deezer, Qobuz, Spotify, Tidal, and YouTube Music. Your account's license has to include the service.
+
+You can search, or paste a link to a track, album, playlist, or artist. The download folder, file names, cover art, and lyrics are set under "Settings > Downloads > Music".
+
+Music is available in the desktop app and the Docker web UI, but not on the CLI.
+
+#### <a id="music-spotify-sign-in"></a>Spotify shows a page that doesn't load after I sign in
+
+That's expected. Copy the full address of that page from your browser's address bar, paste it into CardinalDL, and authenticate. If CardinalDL says the login link has expired, get a new one and try again.
+
 ### <a id="faq-netflix"></a>Netflix
 
 #### <a id="netflix-4k-not-available"></a>Can't download 4k content from Netflix
@@ -119,7 +190,7 @@ Note: this is a rate limit imposed by Netflix, not CardinalDL, and definitely no
 3. Export your Netflix cookies in Netscape format and import them into CardinalDL.
 4. Try downloading content from Netflix again.
 
-If the issue persists, please create a support ticket or let us know in our Discord server. Make sure to provide error logs from "Settings > Logs > Download logs".
+If the issue persists, please create a support ticket or let us know in our Discord server. Make sure to provide a support package from "Settings > Logs > Download support package".
 
 ### <a id="faq-hbomax"></a>HBO Max
 
@@ -149,4 +220,4 @@ We need the Netscape export of your Peacock cookies taken from the profile picke
 2. Open your cookie exporter and export the cookies in Netscape format.
 3. Import the exported cookies into CardinalDL.
 
-If it's still not working, open a ticket with our support team or reach out to us in our Discord server. Make sure to provide error logs from "Settings > Logs > Download logs" and mention that you are having issues with Peacock cookie exports.
+If it's still not working, open a ticket with our support team or reach out to us in our Discord server. Make sure to provide a support package from "Settings > Logs > Download support package" and mention that you are having issues with Peacock cookie exports.

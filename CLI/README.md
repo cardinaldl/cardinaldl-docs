@@ -1,6 +1,6 @@
 # CardinalDL CLI setup
 
-The CLI downloads from the same services as the desktop app, straight from your terminal. This page gets you set up and running. For the full list of flags and examples, see the [CLI reference](./CDL-CLI-DOCS.md).
+The CLI downloads from the same video services as the desktop app, straight from your terminal. Music services and scheduled downloads are only available in the desktop app and the Docker web UI. This page gets you set up and running. For the full list of flags and examples, see the [CLI reference](./CDL-CLI-DOCS.md).
 
 ## How it works
 
@@ -80,6 +80,16 @@ cardinaldl --sync-download --sync-key "your-encryption-key"
 ```
 
 The `--sync-key` is the encryption key you chose when you enabled Settings sync. This replaces this install's `storage.db` with your backup and keeps you signed in. See [`--sync-download`](./CDL-CLI-DOCS.md#sync-download) for the full details.
+
+## Language and proxies
+
+The CLI prints its help and messages in your system language when a translation exists, and in English otherwise. Use [`--lang`](./CDL-CLI-DOCS.md#lang) to pick one yourself, for example `--lang en`.
+
+Proxies you set in the GUI apply to the CLI too. To use a different one for a single run, or none at all, see [`--proxy`](./CDL-CLI-DOCS.md#proxy) and [`--auth-proxy`](./CDL-CLI-DOCS.md#auth-proxy).
+
+## Logs
+
+Every CLI run is written to a daily log file named `cardinaldl-cli-YYYY-MM-DD.log`. It is in the `logs` folder inside `.cardinaldl` in your home folder, next to the `storage` folder from [the table above](#where-storagedb-lives). Include it when you ask for help with a CLI problem.
 
 ## Full reference
 

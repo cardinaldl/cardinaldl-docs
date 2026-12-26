@@ -43,6 +43,10 @@ Downloading/listing an episode or season by its bare ID works only on services t
 - [Global & required](#global--required)
     - [`--service`](#service)
     - [`--configpath`](#configpath)
+    - [`--lang`](#lang)
+- [Network](#network)
+    - [`--proxy`](#proxy)
+    - [`--auth-proxy`](#auth-proxy)
 - [Selecting what to download](#selecting-what-to-download)
     - [`--item`, `-i`](#item)
     - [`--season`, `-s`](#season)
@@ -107,6 +111,7 @@ Downloading/listing an episode or season by its bare ID works only on services t
 The service to use, by short name. The value is lower-cased, so `CRUNCHY` and `crunchy` are the same.  
 Required for every mode except [`--login`](#login), [`--listlangs`](#listlangs), [`--self-update`](#self-update), and [`--sync-download`](#sync-download). Omitting it where it is required exits with `Missing required argument: service`.  
 If the service exists but is not in your account's allowed services, the run exits after login with a "not available for this account" message.  
+Only video services work on the CLI. Music services are available in the GUI and the Docker web UI.  
 Run [`--help`](#help) to see the exact list your build supports.
 
 #### <a id="configpath"></a>`--configpath`
@@ -116,6 +121,45 @@ Run [`--help`](#help) to see the exact list your build supports.
 | `--cp`, `--configPath` | string | n/a | platform default storage location |
 
 Path to a `storage.db` to use instead of the default.  
+
+#### <a id="lang"></a>`--lang`
+
+| Aliases | Type | Choices | Default |
+| :-- | :-- | :-- | :-- |
+| none | string | n/a | `CARDINALDL_LANGUAGE`, else your system language |
+
+Language for the CLI's own help and messages, for example `de` or `en`. This does not change which dubs or subtitles are downloaded. Use [`--dublang`](#dublang) and [`--dlsubs`](#dlsubs) for that.  
+Set the `CARDINALDL_LANGUAGE` environment variable to choose a language for every run. `--lang` wins over it.  
+Translations are downloaded when needed and cached. Anything without a translation is shown in English.  
+Labels in listing output are translated too. If a script reads that output, use [`--jsonoutput`](#jsonoutput) or pass `--lang en`.
+
+---
+
+## Network
+
+Without these flags the CLI uses the proxies set in the GUI, either globally (Settings > Application > Network) or for one service (Settings > Service defaults). The flags only affect the current run and do not change your saved settings.
+
+Both flags take one proxy URL, or `off`. Supported schemes are `http`, `https`, `socks`, `socks4`, `socks4a`, `socks5`, and `socks5h`. An address without a scheme uses HTTP. With `socks5` DNS lookups happen on your machine, and with `socks5h` they go through the proxy. Put a login in the URL, like `socks5h://user:pass@127.0.0.1:1080`.
+
+They only apply to commands that talk to a service. Combining them with [`--login`](#login), [`--listlangs`](#listlangs), [`--self-update`](#self-update), or [`--sync-download`](#sync-download) is an error.
+
+#### <a id="proxy"></a>`--proxy`
+
+| Aliases | Type | Choices | Default |
+| :-- | :-- | :-- | :-- |
+| none | string (proxy URL or `off`) | n/a | GUI Complete proxy |
+
+Send all requests and downloads for the service through this proxy. It takes priority over [`--auth-proxy`](#auth-proxy).  
+`--proxy off` ignores every proxy saved in the GUI for this run, including the Auth proxy. Add [`--auth-proxy`](#auth-proxy) if you still want one for sign-in requests.
+
+#### <a id="auth-proxy"></a>`--auth-proxy`
+
+| Aliases | Type | Choices | Default |
+| :-- | :-- | :-- | :-- |
+| `--authProxy` | string (proxy URL or `off`) | n/a | GUI Auth proxy |
+
+Send only the service's login and token refresh requests through this proxy. Downloads do not use it.  
+If a Complete proxy is saved in the GUI, that one still wins. Pass `--proxy off` along with `--auth-proxy` to use only the Auth proxy.
 
 ---
 
@@ -271,7 +315,8 @@ Do not download any subtitles.
 | :-- | :-- | :-- | :-- |
 | `--outputFormat` | choice | `mkv`, `mp4` | GUI setting, else `mkv` |
 
-Container to write the finished file into. When not set, the CLI uses the GUI's stored output format if it is one of these, otherwise `mkv`.
+Container to write the finished file into. When not set, the CLI uses the GUI's stored output format if it is one of these, otherwise `mkv`.  
+With `mp4`, subtitles are saved as separate files next to the video instead of being muxed in. The exception is 3D video, where they are muxed.
 
 #### <a id="filename"></a>`--filename`, `--fn`
 
@@ -299,7 +344,7 @@ The same placeholders work here, on the GUI's Files & folders page, and in each 
 | `{seasonNumber}` | Season number |
 | `{seasonNumberDD}` | Two-digit season number, e.g. `01` |
 | `{episodeNumber}` | Episode number |
-| `{episodeNumberDD}` | Two-digit episode number, e.g. `05` |
+| `{episodeNumberDD}` | Two-digit episode number, e.g. `05`, or `05.5` for episode 5.5 |
 | `{episodeID}` | Service episode ID |
 
 **MediaInfo** - read from the finished file, so they reflect what was actually downloaded:
@@ -364,7 +409,7 @@ Keep every audio track as its own file instead of muxing them in.
 | :-- | :-- | :-- | :-- |
 | none | boolean | n/a | `false` |
 
-Keep every subtitle track as its own file instead of muxing them in.
+Keep every subtitle track as its own file instead of muxing them in. The files are named with the unmuxed subtitle template from the GUI (Settings > Downloads > Subtitles).
 
 ---
 
@@ -481,7 +526,7 @@ This clears any stored account and device keys first, then signs in fresh. `--se
 | :-- | :-- | :-- | :-- |
 | none | string | n/a | none |
 
-Account email address, used only with [`--login`](#login). It must be a valid email address; the CLI rejects anything that isn't before trying to sign in.  
+Account email address, used only with [`--login`](#login). It must be a valid email address. The CLI rejects anything that isn't before trying to sign in.  
 Older accounts signed in with a username. Those now log in by email, and existing username accounts can be migrated at <https://cardinaldl.com/portal/login?migrate=1>.
 
 #### <a id="password"></a>`--password`
@@ -504,7 +549,7 @@ Settings sync keeps a client-side-encrypted copy of your settings and service lo
 | :-- | :-- | :-- | :-- |
 | `--syncDownload` | boolean | n/a | `false` |
 
-Download your encrypted settings backup, replace this install's `storage.db`, and exit. Requires [`--sync-key`](#sync-key), and you must be signed in first ([`--login`](#login)). On a normal restore your old database is kept as `storage.db.old-N` and this device's login is carried over so you stay signed in. It replaces the `storage.db` at the default location, or the one next to [`--configpath`](#configpath). Use [`--sync-outputpath`](#sync-outputpath) to write to a separate file instead.
+Download your encrypted settings backup, replace this install's `storage.db`, and exit. Requires [`--sync-key`](#sync-key), and you must be signed in first ([`--login`](#login)). On a normal restore your old database is kept as `storage.db.old-N` and this device's login is carried over so you stay signed in. Your download queue, history, schedules, and temp folder also belong to the device. They are not part of the backup, and the ones already on this install are kept. It replaces the `storage.db` at the default location, or the one next to [`--configpath`](#configpath). Use [`--sync-outputpath`](#sync-outputpath) to write to a separate file instead.
 
 What it can print, and what each line means:
 
@@ -547,7 +592,8 @@ Write the downloaded database to this path instead of replacing the active one, 
 | :-- | :-- | :-- | :-- |
 | `--selfUpdate` | boolean | n/a | `false` |
 
-Update the CLI to the latest release.
+Update the CLI to the latest release and exit. You must be signed in first ([`--login`](#login)). If you are already on the latest version it says so and changes nothing.  
+If the CLI is installed in a folder your user cannot write to, run it again with the needed permissions.
 
 ---
 
@@ -702,6 +748,24 @@ Download all subtitles for the episode and keep the subtitles as individual ASS 
 cardinaldl --service crunchy -i ID -s 1 -e 1 --dlsubs all --novideo --noaudio --forcesubformat ass
 ```
 
+Send everything for this run through a SOCKS proxy:
+
+```
+cardinaldl --service crunchy -i ID -s 1 -e 1 --proxy socks5h://127.0.0.1:1080
+```
+
+Use a proxy only for sign-in requests and download directly:
+
+```
+cardinaldl --service crunchy -i ID -s 1 -e 1 --proxy off --auth-proxy socks5h://127.0.0.1:1080
+```
+
+Show the help in German:
+
+```
+cardinaldl --help --lang de
+```
+
 Download a season and record each episode in the completed-downloads history so it shows up in the GUI:
 
 ```
@@ -730,6 +794,9 @@ If the GUI has nothing set, it uses the built-in default in the table below.
 | Subtitle format | [`--forcesubformat`](#forcesubformat) | `defaultSubtitleFormat` | `raw` |
 | Output container | [`--outputformat`](#outputformat) | `DefaultOutputFormat` | `mkv` |
 | Download path | [`--dlpath`](#dlpath) | per-service or global Movies/Series folder, else `downloadPath` | current folder |
+| Complete proxy | [`--proxy`](#proxy) | per-service proxy, else global proxy | none |
+| Auth proxy | [`--auth-proxy`](#auth-proxy) | per-service proxy, else global proxy | none |
+| CLI language | [`--lang`](#lang) | n/a | `CARDINALDL_LANGUAGE`, else system language |
 | Season | [`--season`](#season) | n/a | `1` |
 | Full-listing workers | [`--workers`](#workers) | n/a | `1` |
 | Save to history | [`--save-to-history`](#save-to-history) | n/a | off |
